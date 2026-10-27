@@ -16,6 +16,7 @@ $yaml = @"
   Version: 1.221.0.19
 "@
 & "$PSScriptRoot\Install-Module.ps1" $yaml
+. "$PSScriptRoot\Get-AzArtifactWithRetry.ps1"
 
 $publishNugetFeed = Get-PackageFeed -Xpand
 
@@ -38,7 +39,7 @@ $nugetPath="$Root"
 $nugetPath+="nugets"
 Remove-Item $nugetPath -Force -Recurse -ErrorAction SilentlyContinue
 New-Item $nugetPath -ItemType Directory -ErrorAction SilentlyContinue
-$artifact=Get-AzArtifact -BuildId $build.id -Outpath $nugetPath 
+$artifact=Get-AzArtifactWithRetry -BuildId $build.id -Outpath $nugetPath 
 
 # $files = Get-ChildItem $artifact.FullName  -Recurse -File | Select-Object -ExpandProperty FullName
 # $a = Get-VSTeamBuildArtifact -Id $build.id -ProjectName eXpandFramework -ErrorAction Continue
