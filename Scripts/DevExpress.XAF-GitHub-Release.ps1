@@ -3,7 +3,6 @@ param(
     [string]$Root = "$env:TEMP\Reactive.XAF.GitHub.Release",
     [string]$GitHubToken = "$env:GitHubToken",
     [string]$GitHubPass = $env:GithubPass,
-    [string]$DxApiFeed = $env:DxFeed,
     [string]$GitHubUserEmail = $env:GithubUserEmail
 )
 
@@ -12,7 +11,7 @@ if (!(Get-Module eXpandFramework -ListAvailable)) {
     $env:AzureToken = $AzureToken
     $env:AzOrganization = "eXpandDevOps"
     $env:AzProject = "eXpandFramework"
-    $env:DxFeed = $DxApiFeed
+    $env:DxFeed = "https://api.nuget.org/v3/index.json"
     git config --global user.email $GitHubUserEmail
     git config --global user.name "Apostolis Bekiaris"
     git config --global core.safecrlf false

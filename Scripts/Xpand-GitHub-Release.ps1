@@ -3,10 +3,9 @@ param(
     [string]$Root = "$env:TEMP\1",
     [string]$GitHubToken = "$env:GitHubToken",
     [string]$GitHubPass = $env:GithubPass,
-    [string]$GitHubUserEmail = $env:GithubUserEmail,
-    [string]$DxFeed = $env:DxFeed
+    [string]$GitHubUserEmail = $env:GithubUserEmail
 )
-$env:DxFeed=$DxFeed
+$env:DxFeed="https://api.nuget.org/v3/index.json"
 $ErrorActionPreference = "stop"
 if (!(Get-Module eXpandFramework -ListAvailable)) {
     "------------Configure Enviroment------------"

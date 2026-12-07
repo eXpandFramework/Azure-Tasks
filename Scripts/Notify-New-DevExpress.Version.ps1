@@ -10,6 +10,7 @@ param(
     $MyTwitterAccessTokenSecret = $env:MyTwitterAccessTokenSecret,
     $AzureToken=$env:AzureToken
 )
+$DXApiFeed = "https://api.nuget.org/v3/index.json"
 $yaml = @"
 - Name: XpandPwsh
   Version: 1.202.48.4

@@ -25,6 +25,6 @@ steps:
       "@
       & '$(System.DefaultWorkingDirectory)\Scripts\Install-Module.ps1' $yaml
       
-      & '$(System.DefaultWorkingDirectory)\Scripts\DevExpress.XAF-GitHub-Release.ps1' '$(AzureToken)' '$(System.ArtifactsDirectory)' '$(GitHubToken)' '$(GitHubPass)' '$(DXApiFeed)' '$(GitHubUserEmail)'
+      & '$(System.DefaultWorkingDirectory)\Scripts\DevExpress.XAF-GitHub-Release.ps1' -AzureToken '$(AzureToken)' -Root '$(System.ArtifactsDirectory)' -GitHubToken '$(GitHubToken)' -GitHubPass '$(GitHubPass)' -GitHubUserEmail '$(GitHubUserEmail)'
 
 
