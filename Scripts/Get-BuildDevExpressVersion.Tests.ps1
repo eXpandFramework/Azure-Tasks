@@ -34,7 +34,20 @@ function Get-VersionPart {
 
 function Get-GitHubCommitIssue {
     param($Repository1, $Repository2, $Token, $Organization, $Since, $Branch)
-    $null
+    [PSCustomObject]@{
+        GitHubCommit = [PSCustomObject]@{ Commit = [PSCustomObject]@{ Message = 'stubbed commit'; Author = @() } }
+        Issues       = @([PSCustomObject]@{ User = [PSCustomObject]@{ Login = 'stubbeduser'; HtmlUrl = 'https://github.com/stubbeduser' } })
+    }
+}
+
+function New-GithubReleaseNotes {
+    param($CommitIssues)
+    ''
+}
+
+function Get-GitHubIssueComment {
+    param($Repository, $Token, $Organization)
+    @()
 }
 
 function Write-HostFormatted {
