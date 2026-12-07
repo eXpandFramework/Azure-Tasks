@@ -53,7 +53,10 @@ Write-HostFormatted "Getting last build" -Section
 $lastBuild = (Get-AzBuilds -Definition PublishNugets-Reactive.XAF -Result succeeded -Status completed -BranchName $publishBuild.sourceBranch) | Select-Object -First 1
 Write-HostFormatted "Getting version" -Section
 $DxPipelineBuildId=($lastBuild.parameters|ConvertFrom-Json).DxPipelineBuildId
-$version=(Get-AzBuilds -id $DxPipelineBuildId).Buildnumber.Split("-")[0]
+$buildNumber=(Get-AzBuilds -id $DxPipelineBuildId).Buildnumber
+. "$PSScriptRoot\Get-BuildDevExpressVersion.ps1"
+$devExpressVersion=Get-BuildDevExpressVersion $buildNumber
+$version=$buildNumber.Split("-")[0]
 $version
 
 if ($preRelease) {
@@ -86,6 +89,8 @@ $a = @{
     GitHubToken = $GitHubToken
     Version     = $version
     Branch      = "lab"
+    DevExpressVersion = $devExpressVersion
+    ProductName = "DevExpress"
 }
 . $PSScriptRoot\GitHub-ReleaseNotes.ps1  @a
 

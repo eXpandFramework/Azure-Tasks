@@ -11,9 +11,16 @@ param(
     [string]$version,
     [string]$ExtraHeader,
     [string]$Branch="master",
-    [string]$extrabadge
+    [string]$extrabadge,
+    [string]$DevExpressVersion,
+    [string]$ProductName = "Reactive.XAF"
 )
-$dxVersion = Get-VersionPart (Get-DevExpressVersion) Build
+$dxVersion = if ($DevExpressVersion) {
+    $DevExpressVersion
+}
+else {
+    Get-VersionPart (Get-DevExpressVersion) Build
+}
 $cred = @{
     Token        = $GitHubToken
     Organization = "eXpandFramework"
@@ -53,7 +60,7 @@ $notes = @"
 
 ![GitHub Releases (by Release)](https://img.shields.io/github/downloads/expandframework/$Repository2/$version/total?style=social) $extrabadge
 
-This release is compiled against Reactive.XAF v$dxversion.
+This release is compiled against $ProductName v$dxVersion.
 $usernotes
 
 $ExtraHeader
