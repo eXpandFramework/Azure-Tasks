@@ -52,8 +52,8 @@ $artifact=Get-AzArtifactWithRetry -BuildId $build.id -Outpath $nugetPath
 
 $artifact=Get-ChildItem $artifact *nupkg* -Recurse
 Expand-Archive $artifact $nugetPath
-$published=@(Get-ChildItem $nugetPath -Filter *.nupkg -Recurse -ErrorAction SilentlyContinue)
-if ($published.Count -eq 0) {
+$packageFiles=@(Get-ChildItem $nugetPath -Filter *.nupkg -Recurse -ErrorAction SilentlyContinue)
+if ($packageFiles.Count -eq 0) {
     # A publish that pushes nothing used to report success, so the feed kept no
     # copy of the version and only the release watch noticed. Refuse instead, and
     # say what the extraction left behind so the next run names the cause.
@@ -61,11 +61,47 @@ if ($published.Count -eq 0) {
     $download=@(Get-ChildItem $Root -Recurse -Filter *.zip -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
     throw "Publish refused: no *.nupkg under $nugetPath. Artifact archive: $artifact. Left after extraction: $($left -join ', '). Downloaded zips: $($download -join ', ')"
 }
-"packages found: $($published.Count)"
-# $nuget=Get-NugetPath
-# & $nuget List -Source "$nugetPath"
+"packages found: $($packageFiles.Count)"
+
+# The publish function in the XpandPwsh module builds its list by matching the
+# text nuget prints for the folder, with a pattern that stops after the third
+# version number. A revisional build therefore listed nothing, the push loop ran
+# over an empty list and the job still reported success. The listing is read here
+# instead, with the revision allowed the way the module's own file-name reader
+# allows it, and every entry is resolved to a file that is really in the folder.
+$nuget=Get-NugetPath
+$listingPattern='> (\S+) \| (\d+\.\d+\.\d+(\.\d+)?) \|'
+$byName=@{}
+$packageFiles | ForEach-Object { $byName[$_.BaseName]=$_ }
+$listing=(& $nuget search -source "$nugetPath" -take 1000 2>&1 | Out-String)
+$packages=@([regex]::Matches($listing,$listingPattern) | ForEach-Object {
+    $id=$_.Groups[1].Value
+    $version=$_.Groups[2].Value
+    $file=$byName["$id.$version"]
+    if (!$file) {
+        throw "Publish refused: nuget listed $id version $version but no $id.$version.nupkg is under $nugetPath."
+    }
+    [PSCustomObject]@{ Id = $id; Version = $version; File = $file }
+})
+if ($packages.Count -ne $packageFiles.Count) {
+    throw "Publish refused: nuget listed $($packages.Count) package(s) but $($packageFiles.Count) package file(s) are under $nugetPath; the listing and the folder must agree before anything is pushed."
+}
 Write-HostFormatted "Publishing" -Section
-Publish-NugetPackage -NupkgPath "$nugetPath" -Source $publishNugetFeed -ApiKey $NugetApiKey -Verbose
+$alreadyOnFeed=@($packages | Select-Object -ExpandProperty Id | Get-NugetPackageSearchMetadata -Source $publishNugetFeed)
+$alreadyOnFeed=@($alreadyOnFeed | Get-NugetPackageMetadataVersion)
+$needPush=@($packages | Where-Object {
+        $package=$_
+        !($alreadyOnFeed | Where-Object { $_.Name -eq $package.Id -and $_.Version -eq $package.Version })
+    })
+"listed: $($packages.Count) already on the feed: $($packages.Count - $needPush.Count) to push: $($needPush.Count)"
+foreach ($package in $needPush) {
+    Write-Output "Pushing $($package.File.FullName) in $publishNugetFeed"
+    & $nuget Push "$($package.File.FullName)" -ApiKey $NugetApiKey -source $publishNugetFeed -NonInteractive -SkipDuplicate
+    if ($LASTEXITCODE -ne 0) {
+        throw "Publish failed: nuget exited with code $LASTEXITCODE while pushing $($package.File.FullName)."
+    }
+}
+"pushed: $($needPush.Count)"
 # Write-HostFormatted "Publishing finished" -Section
 # Connect-Az $AzApoPowerSHellScriptsSecret $AzPowerShellScriptsApplicationId $AzApoTenantId
 
