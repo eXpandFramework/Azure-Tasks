@@ -13,5 +13,5 @@ steps:
     pwsh: true
     targetType: filePath
     filePath: .\Scripts\Xpand-GitHub-Release.ps1
-    arguments: -AzureToken $(AzureToken) -Root $(System.ArtifactsDirectory) -GitHubToken $(GitHubToken) -GitHubPass $(GitHubPass) -GitHubUserEmail $(GitHubUserEmail)
+    arguments: -AzureToken '$(AzureToken)' -Root '$(System.ArtifactsDirectory)' -GitHubToken '$(GitHubToken)' -GitHubPass '$(GitHubPass)' -GitHubUserEmail '$(GitHubUserEmail)'
 

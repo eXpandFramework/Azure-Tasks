@@ -52,6 +52,16 @@ $artifact=Get-AzArtifactWithRetry -BuildId $build.id -Outpath $nugetPath
 
 $artifact=Get-ChildItem $artifact *nupkg* -Recurse
 Expand-Archive $artifact $nugetPath
+$published=@(Get-ChildItem $nugetPath -Filter *.nupkg -Recurse -ErrorAction SilentlyContinue)
+if ($published.Count -eq 0) {
+    # A publish that pushes nothing used to report success, so the feed kept no
+    # copy of the version and only the release watch noticed. Refuse instead, and
+    # say what the extraction left behind so the next run names the cause.
+    $left=@(Get-ChildItem $nugetPath -Recurse -ErrorAction SilentlyContinue | Select-Object -First 20 -ExpandProperty FullName)
+    $download=@(Get-ChildItem $Root -Recurse -Filter *.zip -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+    throw "Publish refused: no *.nupkg under $nugetPath. Artifact archive: $artifact. Left after extraction: $($left -join ', '). Downloaded zips: $($download -join ', ')"
+}
+"packages found: $($published.Count)"
 # $nuget=Get-NugetPath
 # & $nuget List -Source "$nugetPath"
 Write-HostFormatted "Publishing" -Section
