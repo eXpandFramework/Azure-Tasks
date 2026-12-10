@@ -86,6 +86,23 @@ $packages=@([regex]::Matches($listing,$listingPattern) | ForEach-Object {
 if ($packages.Count -ne $packageFiles.Count) {
     throw "Publish refused: nuget listed $($packages.Count) package(s) but $($packageFiles.Count) package file(s) are under $nugetPath; the listing and the folder must agree before anything is pushed."
 }
+
+# A Release build must not push here. nuget.org capped API keys at 30 days and
+# verifies a keyless publish only from GitHub Actions or GitLab, so the key this
+# script holds cannot reach nuget.org for long: on 2026-12-10 it answered 403
+# "the specified API key has expired" on the first of 58 packages, and renewing
+# a key by hand every month is not a release process. The packages still travel.
+# They are published to the build as an artifact, the release pipeline attaches
+# them to the release, and the repository's GitHub workflow publishes them from
+# there with a one-hour key it never stores.
+#
+# This stands still on a RELEASE only. A Lab publish pushes to the eXpand server,
+# which presents no GitHub identity and has no such cap, so it keeps pushing with
+# the key below exactly as before.
+if ($build.definition.Name -eq 'Xpand-Release') {
+    "pushed: 0 (no push from this pipeline: the GitHub workflow publishes $version from the release's Nupkg zip)"
+    return
+}
 Write-HostFormatted "Publishing" -Section
 $alreadyOnFeed=@($packages | Select-Object -ExpandProperty Id | Get-NugetPackageSearchMetadata -Source $publishNugetFeed)
 $alreadyOnFeed=@($alreadyOnFeed | Get-NugetPackageMetadataVersion)

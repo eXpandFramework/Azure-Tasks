@@ -141,12 +141,17 @@ The Nuget.org is the only ditribution channel starting from v20.1.602.4.
     $notes += "`r`n`r`n$installerNotes"
     Write-HostFormatted "notes" -Section
     $notes
+    # Published, never a draft. A draft release is invisible, and GitHub does not
+    # fire the release event for one, so a draft is a release nothing picks up:
+    # the packages stay on the release page and the nuget.org workflow never runs.
+    # Publishing it here is what turns "the pipeline made a release" into "the
+    # release carries packages on nuget.org", with nothing for a human to flip.
     $publishArgs = (@{
             Repository   = $targetRepo
             ReleaseName  = $version
             ReleaseNotes = $notes
             Files        = $files
-            Draft        = ($build.definition.Name -eq "Xpand-Release")
+            Draft        = $false
         } + $cred)
     Write-HostFormatted "Pushing" -Section
     $publishArgs | Write-Output | Format-Table
